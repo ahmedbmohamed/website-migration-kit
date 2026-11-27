@@ -145,14 +145,56 @@ def fix_permissions(root, owner):
         os.chmod(wpc, 0o640)
 
 
+POOL_FILES = ["/etc/php-fpm.d/www.conf", "/etc/opt/remi/php*/php-fpm.d/www.conf", "/etc/php/*/fpm/pool.d/www.conf"]
+
+
+def pool_user(text):
+    """The user PHP-FPM runs as, from a pool file (RHEL: apache, Debian: www-data)."""
+    user = group = None
+    for line in text.splitlines():
+        m = re.match(r"\s*(user|group)\s*=\s*(\S+)", line)
+        if m:
+            if m.group(1) == "user":
+                user = m.group(2)
+            else:
+                group = m.group(2)
+    return "%s:%s" % (user, group or user) if user else None
+
+
 def web_owner():
-    for user in ("www-data", "nginx", "apache"):
+    """Files must belong to the user PHP runs as, or WordPress cannot write uploads."""
+    import glob
+    for pattern in POOL_FILES:
+        for path in sorted(glob.glob(pattern), reverse=True):
+            try:
+                with open(path) as fh:
+                    owner = pool_user(fh.read())
+            except OSError:
+                continue
+            if owner:
+                return owner
+    for user in ("www-data", "apache", "nginx"):
         try:
             run(["id", user])
             return "%s:%s" % (user, user)
         except CommandError:
             continue
     return "root:root"
+
+
+def selinux_labels(root, wordpress, log=print):
+    """On RHEL with SELinux: correct labels, and let PHP write to uploads only."""
+    if not shutil.which("selinuxenabled") or subprocess.run(["selinuxenabled"]).returncode != 0:
+        return None
+    rw = os.path.join(root, "wp-content", "uploads")
+    if wordpress and os.path.isdir(rw):
+        if shutil.which("semanage"):
+            run(["semanage", "fcontext", "-a", "-t", "httpd_sys_rw_content_t", rw + "(/.*)?"], check=False)
+        else:
+            run(["chcon", "-R", "-t", "httpd_sys_rw_content_t", rw], check=False)
+    run(["restorecon", "-R", root], check=False)
+    log("    SELinux labels set (uploads folder writable by the web server)")
+    return True
 
 
 def stable_password(workdir, db_user):
@@ -238,4 +280,5 @@ def copy_site(source, site_name, src_root, dest_root, workdir, wordpress=True, t
     owner = owner or web_owner()
     fix_permissions(dest_root, owner)
     state["owner"] = owner
+    state["selinux"] = selinux_labels(dest_root, wordpress, log)
     return state

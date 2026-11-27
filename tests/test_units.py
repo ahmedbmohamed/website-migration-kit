@@ -149,3 +149,11 @@ def test_password_is_stable_between_runs(tmp_path):
     a = copy.stable_password(str(tmp_path), "shop")
     assert a == copy.stable_password(str(tmp_path), "shop") and len(a) >= 24
     assert oct(os.stat(tmp_path / "db-password-shop").st_mode)[-3:] == "600"
+
+
+def test_php_fpm_pool_user():
+    rhel = "[www]\nuser = apache\n; RPM: Keep a group allowed to write in log dir.\ngroup = apache\nlisten = /run/php-fpm/www.sock\n"
+    debian = "[www]\nuser = www-data\ngroup = www-data\n"
+    assert copy.pool_user(rhel) == "apache:apache"
+    assert copy.pool_user(debian) == "www-data:www-data"
+    assert copy.pool_user("[www]\nlisten = 9000\n") is None
