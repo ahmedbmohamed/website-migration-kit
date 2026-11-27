@@ -92,6 +92,8 @@ A real WordPress site moved from **Ubuntu 22.04** (nginx, PHP 8.1) to **RHEL** (
 
 3,778 files (109.5 MB), 12 tables and the public pages matched on the first run. On RHEL the files are owned by the PHP-FPM pool user (`apache`), and the uploads folder gets the SELinux label `httpd_sys_rw_content_t`, so WordPress can still upload media.
 
+The client report from that run: [docs/vm-migration-report.png](docs/vm-migration-report.png)
+
 ## Related
 
 - [server-report-card](https://github.com/ahmedbmohamed/server-report-card): weekly health and security report after the migration

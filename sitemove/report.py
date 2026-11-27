@@ -78,6 +78,8 @@ def build(site, inv, state, verify, dns_notes, client="", provider=""):
     if s.get("ssl_cert"):
         items.append(("action", "Issue the HTTPS certificate on the new server right after the switch "
                       "(for example: certbot --nginx -d %s)." % " -d ".join(s.get("names", [site])[:2])))
+    if not items:
+        items.append(("ok", "Nothing to do: no scheduled tasks, email services or certificates to move for this site."))
     w(notes(items))
 
     w(h2("How to switch"))
