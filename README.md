@@ -84,6 +84,14 @@ Result: READY to switch DNS
 
 Writing the end-to-end test caught two real bugs before release: a `#` in a database password was read as a comment, and a re-run changed the database password under the live new site.
 
+### Tested across distributions
+
+A real WordPress site moved from **Ubuntu 22.04** (nginx, PHP 8.1) to **RHEL** (nginx, php-fpm, MariaDB, SELinux, firewalld) on two VMs. The old server was reached over SSH with a key and read-only sudo:
+
+![verify output on RHEL after copying from Ubuntu](docs/vm-test-verify.png)
+
+3,778 files (109.5 MB), 12 tables and the public pages matched on the first run. On RHEL the files are owned by the PHP-FPM pool user (`apache`), and the uploads folder gets the SELinux label `httpd_sys_rw_content_t`, so WordPress can still upload media.
+
 ## Related
 
 - [server-report-card](https://github.com/ahmedbmohamed/server-report-card): weekly health and security report after the migration
